@@ -88,6 +88,23 @@
   </div>
 </div>
 
+<hr>
+<div>
+  <h3>Akustik-Trigger (Schussknall)</h3>
+  <div class="row">
+    <label>Schwelle (mV): <input type="range" id="trig" min="0" max="3100" step="10" value="400"></label>
+    <span id="trigVal">400</span>
+  </div>
+  <div class="row">
+    <button id="trigSend">Schwelle setzen</button>
+    <button id="trigQuery">Abfragen</button>
+    <button id="levelOnce">LEVEL</button>
+    <button id="levelStream">Stream: aus</button>
+  </div>
+  <p id="acousticInfo" class="resetBox">Noch keine Messung.</p>
+  <p class="hint">Stream einschalten, Knall ausl&ouml;sen, Peak ablesen, dann Schwelle knapp darunter setzen.</p>
+</div>
+
 <script>
 const SERVICE_UUID = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
 const RX_UUID      = '6e400002-b5a3-f393-e0a9-e50e24dcca9e'; // schreiben (Handy -> ESP)
@@ -104,6 +121,10 @@ const speedSlider = document.getElementById('speed');
 const speedVal = document.getElementById('speedVal');
 const canvas = document.getElementById('map');
 const ctx = canvas.getContext('2d');
+const trigSlider = document.getElementById('trig');
+const trigVal = document.getElementById('trigVal');
+const acousticInfo = document.getElementById('acousticInfo');
+let levelStreamOn = false;
 
 let mapInfo = null;
 let mapRows = [];
@@ -185,6 +206,19 @@ function handleRxLine(line) {
     const v = Math.round(+line.split(' ')[1]);
     speedSlider.value = v;
     speedVal.textContent = v;
+  } else if (line.startsWith('LEVEL ')) {
+    const p = line.split(' ');
+    acousticInfo.textContent = 'Pegel: ' + p[1] + ' mV\nPeak: ' + p[2] + ' mV\nSchwelle: ' + p[3] + ' mV';
+  } else if (line.startsWith('FIRED ')) {
+    const p = line.split(' ');
+    acousticInfo.textContent = 'AUSGEL\u00d6ST! Peak: ' + p[1] + ' mV';
+  } else if (line.startsWith('TRIG ')) {
+    const v = Math.round(+line.split(' ')[1]);
+    trigSlider.value = v;
+    trigVal.textContent = v;
+  } else if (line.startsWith('LEVELSTREAM ')) {
+    levelStreamOn = line.endsWith('on');
+    document.getElementById('levelStream').textContent = 'Stream: ' + (levelStreamOn ? 'an' : 'aus');
   } else if (line.startsWith('RANDOM ')) {
     status.textContent = line;
   } else if (line.startsWith('REC ')) {
@@ -273,6 +307,17 @@ document.getElementById('auto').onclick = () => send('AUTO');
 document.getElementById('random').onclick = () => send('RANDOM');
 document.getElementById('rec').onclick = () => send('REC');
 document.getElementById('play').onclick = () => send('PLAY');
+
+trigSlider.oninput = () => { trigVal.textContent = trigSlider.value; };
+document.getElementById('trigSend').onclick = () => send(`TRIG ${trigSlider.value}`);
+document.getElementById('trigQuery').onclick = () => send('TRIG');
+document.getElementById('levelOnce').onclick = () => send('LEVEL');
+document.getElementById('levelStream').onclick = () => {
+  if (!rxChar) { status.textContent = 'Erst verbinden!'; return; }
+  levelStreamOn = !levelStreamOn;
+  send(levelStreamOn ? 'LEVELSTREAM on' : 'LEVELSTREAM off');
+  document.getElementById('levelStream').textContent = 'Stream: ' + (levelStreamOn ? 'an' : 'aus');
+};
 
 document.querySelectorAll('button[data-cmd]').forEach(b => {
   b.onclick = () => send(b.dataset.cmd);

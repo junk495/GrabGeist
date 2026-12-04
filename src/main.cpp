@@ -145,7 +145,6 @@ static float hideX = 0.0f, hideY = 0.0f;
 // Zuletzt an die Servo-Pins ausgegebene PWM-Pulsbreiten (fuer die Monitor-Ausgabe).
 static uint16_t lastPulseL = 0;
 static uint16_t lastPulseR = 0;
-static bool     lastIkValid = false;
 static bool     directMode = false;   // true = Servos direkt ansteuern (RAW), IK/Planner pausiert
 
 // Servo-Soll (Ziel) und tatsaechlich ausgegebene Pulsbreite (durch die Rampe begrenzt).
@@ -232,7 +231,6 @@ void setTargetPulses(uint16_t pulseL, uint16_t pulseR) {
     desiredPulseR = pulseR;
     lastPulseL = pulseL;
     lastPulseR = pulseR;
-    lastIkValid = true;
     // Hysterese-Hint auf die tatsaechliche Servo-Konfiguration setzen. Sonst
     // waehlt die IK beim ersten MOVE nach dem Boot (Hint 0/0) den Over-Center-Ast
     // und der linke Servo ueberdreht ueber die Senkrechte hinaus.
@@ -352,7 +350,7 @@ void moveToPosition(float x, float y) {
         setTargetPulses(servos.angleToPulseUsLeft(thetaL),
                         servos.angleToPulseUsRight(thetaR));
     } else {
-        lastIkValid = false;   // ungueltige Position -> Servos halten letzte Stellung
+        // ungueltige Position -> Servos halten letzte Stellung
     }
 }
 
@@ -1304,24 +1302,19 @@ void loop() {
         }
     }
 
-    // Monitor-Ausgabe: 1x pro Sekunde die tatsaechlich an die Pins ausgegebenen
-    // PWM-Pulsbreiten anzeigen (nicht in jedem 20-ms-Zyklus, damit der Monitor
-    // nicht ueberlaeuft).
-    static uint32_t lastLog = 0;
-    if (now - lastLog >= 1000) {
-        lastLog = now;
-        char buf[96];
-        if (lastIkValid) {
-            snprintf(buf, sizeof(buf), "PWM L=%uus R=%uus  readL=%u readR=%u  pos=(%.1f, %.1f)",
-                     (unsigned)lastPulseL, (unsigned)lastPulseR,
-                     (unsigned)ledcRead(PIN_SERVO_LEFT), (unsigned)ledcRead(PIN_SERVO_RIGHT),
-                     currentX, currentY);
-        } else {
-            snprintf(buf, sizeof(buf), "IK ungueltig  pos=(%.1f, %.1f)",
-                     currentX, currentY);
-        }
-        Serial.println(buf);
+    // Live-Anzeige, was das Mikrofon liefert (alle 200 ms). Das alte PWM-Log
+    // ist entfernt, weil die Servos zuverlaessig laufen.
+#if FEATURE_ACOUSTIC_TRIGGER
+    static uint32_t lastMicLog = 0;
+    if (now - lastMicLog >= 200) {
+        lastMicLog = now;
+        Serial.printf("MIC raw=%u cur=%.0f peak=%.0f thr=%.0f mV\n",
+                      (unsigned)analogRead(PIN_ACOUSTIC),
+                      (double)acoustic.currentMv(),
+                      (double)acoustic.peakMv(),
+                      (double)acoustic.thresholdMv());
     }
+#endif
 
     // Live-Rueckmeldung an die App (500 ms): Zielposition + aktiver Schritt.
     static uint32_t lastLiveSend = 0;
