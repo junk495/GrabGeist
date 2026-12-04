@@ -17,6 +17,7 @@
 #include <ServoController.h>
 #include <ServoSpeed.h>
 #include <Workspace.h>
+#include <AcousticTrigger.h>
 
 #include <cstring>
 #include <string>
@@ -24,6 +25,7 @@
 
 #include "BleUart.h"
 #include "ResetLog.h"
+#include "features.h"
 
 // ---------------------------------------------------------------------------
 // Pinbelegung (am Modell verifiziert).
@@ -31,6 +33,10 @@
 // ---------------------------------------------------------------------------
 static const uint8_t PIN_SERVO_LEFT  = 5;
 static const uint8_t PIN_SERVO_RIGHT = 4;
+
+#if FEATURE_ACOUSTIC_TRIGGER
+static const uint8_t PIN_ACOUSTIC = 1;   // ADC1_CH0 (GPIO1) — siehe pcb/akustik_trigger.md
+#endif
 
 // ---------------------------------------------------------------------------
 // PWM (LEDC) fuer 270-Grad-RC-Servos: 50 Hz, 14 Bit.
@@ -94,6 +100,32 @@ static ServoController servos;
 static BleUart         ble;
 static Workspace       workspace;
 static ResetLog        resetLog;
+
+#if FEATURE_ACOUSTIC_TRIGGER
+// Akustische Ausloese-Schwelle (Schussknall-Trigger). Die Erkennungslogik lebt
+// in lib/AcousticTrigger; hier nur ADC-Sampling, NVS-Persistenz und BLE-Bedienung.
+static AcousticTrigger acoustic;
+static bool            levelStreamActive = false;
+static uint32_t        lastLevelReportMs = 0;
+
+static const uint32_t LEVEL_REPORT_INTERVAL_MS = 200;
+static const int      ACOUSTIC_SAMPLES_PER_LOOP = 40;   // ~2 kHz bei 20 ms Loop
+
+static void loadAcousticThreshold() {
+    Preferences prefs;
+    prefs.begin(kPrefsNamespace, true);
+    const float mv = prefs.getFloat("trigThreshold", AcousticTrigger::DEFAULT_THRESHOLD_MV);
+    prefs.end();
+    acoustic.setThresholdMv(mv);
+}
+
+static void saveAcousticThreshold() {
+    Preferences prefs;
+    prefs.begin(kPrefsNamespace, false);
+    prefs.putFloat("trigThreshold", acoustic.thresholdMv());
+    prefs.end();
+}
+#endif
 
 // Wegpunkt-Folge (X/Y), abgearbeitet nach Ankunft der Rampe:
 // Tempo = Strombegrenzung * speed%.
@@ -878,6 +910,38 @@ static void updateSequence() {
     }
 }
 
+#if FEATURE_ACOUSTIC_TRIGGER
+// Aktuellen Pegel + Peak + Schwelle als eine Zeile melden (fuer die Kalibrierung).
+static void sendLevelReport() {
+    char buf[64];
+    snprintf(buf, sizeof(buf), "LEVEL %.0f %.0f %.0f",
+             (double)acoustic.currentMv(),
+             (double)acoustic.peakMv(),
+             (double)acoustic.thresholdMv());
+    ble.sendLine(buf);
+}
+
+// ADC-Samples einlesen und an die Erkennung weiterreichen. Der Peak-Detektor
+// dehnt den µs-Knall auf 1..3 ms; ein einzelner Read pro 20-ms-Loop wuerde ihn
+// verpassen — daher hier ein Burst (~2 kHz) je Loop-Durchlauf.
+static void updateAcoustic(uint32_t now) {
+    for (int i = 0; i < ACOUSTIC_SAMPLES_PER_LOOP; ++i) {
+        const float mv = (float)analogReadMilliVolts(PIN_ACOUSTIC);
+        if (acoustic.update(mv, now)) {
+            char buf[48];
+            snprintf(buf, sizeof(buf), "FIRED %.0f", (double)acoustic.peakMv());
+            Serial.println(buf);
+            ble.sendLine(buf);
+        }
+    }
+
+    if (levelStreamActive && now - lastLevelReportMs >= LEVEL_REPORT_INTERVAL_MS) {
+        lastLevelReportMs = now;
+        sendLevelReport();
+    }
+}
+#endif
+
 void handleLine(const char* line) {
     // Beim ersten Befehl nach einem Boot die Reset-Diagnose automatisch melden,
     // damit sie im Test-GUI sichtbar wird, ohne einen Monitor anschliessen zu muessen.
@@ -1075,6 +1139,37 @@ void handleLine(const char* line) {
             break;
         }
 
+#if FEATURE_ACOUSTIC_TRIGGER
+        case Command::Type::TRIG: {
+            if (cmd.trigMv >= 0.0f) {
+                acoustic.setThresholdMv(cmd.trigMv);
+                saveAcousticThreshold();
+            }
+            char buf[48];
+            snprintf(buf, sizeof(buf), "TRIG %.0f", (double)acoustic.thresholdMv());
+            ble.sendLine(buf);
+            break;
+        }
+
+        case Command::Type::LEVEL:
+            sendLevelReport();
+            break;
+
+        case Command::Type::LEVELSTREAM: {
+            if (cmd.levelStream == Command::StreamCmd::ON) {
+                levelStreamActive = true;
+                acoustic.resetPeak();
+                ble.sendLine("LEVELSTREAM on");
+            } else if (cmd.levelStream == Command::StreamCmd::OFF) {
+                levelStreamActive = false;
+                ble.sendLine("LEVELSTREAM off");
+            } else {
+                ble.sendLine(levelStreamActive ? "LEVELSTREAM on" : "LEVELSTREAM off");
+            }
+            break;
+        }
+#endif
+
         default:
             break;
     }
@@ -1084,6 +1179,9 @@ void handleLine(const char* line) {
 void setup() {
     resetLog.recordBoot();   // Reset-Grund persistent in NVS aufzeichnen (als Erstes)
     loadMaxRate();           // Strombegrenzung aus NVS laden
+#if FEATURE_ACOUSTIC_TRIGGER
+    loadAcousticThreshold(); // Ausloese-Schwelle aus NVS laden
+#endif
 
     Serial.begin(115200);
     Serial.printf("Reset-Grund: %s (boot=%u)\n",
@@ -1095,6 +1193,10 @@ void setup() {
     }
     LittleFS.mkdir(kSeqDir);   // Ordner fuer benannte Ablaeufe anlegen
     loadSequence();
+
+#if FEATURE_ACOUSTIC_TRIGGER
+    analogSetPinAttenuation(PIN_ACOUSTIC, ADC_11db);   // 0..3,1 V Vollausschlag
+#endif
 
     // Autostart: Ablauf ohne Handy-Eingriff starten (auch nach Reset).
     if (currentSequence.autostart && !currentSequence.steps.empty()) {
@@ -1168,6 +1270,10 @@ void loop() {
 
     // Servo-Ausgabe mit begrenzter Geschwindigkeit auf das Ziel fahren.
     updateServoRamp(dt);
+
+#if FEATURE_ACOUSTIC_TRIGGER
+    updateAcoustic(now);
+#endif
 
     // Wegpunkt-Fortschritt: erst wenn die Rampe den aktuellen Punkt erreicht hat.
     if (wpActive && outputPulseL == desiredPulseL && outputPulseR == desiredPulseR) {

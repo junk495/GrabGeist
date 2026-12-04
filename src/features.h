@@ -10,7 +10,7 @@
 
 #define FEATURE_RGB_LED          1   // on-board WS2812 (GPIO48) — auf dem DevKit immer da
 #define FEATURE_BATTERY_MONITOR  0   // Akku-Teiler (GPIO6) — erst mit PCB
-#define FEATURE_ACOUSTIC_TRIGGER 0   // Schussknall-Trigger (GPIO1) — erst mit PCB
+#define FEATURE_ACOUSTIC_TRIGGER 1   // Schussknall-Trigger (GPIO1) — Elektronik aufgebaut
 #define FEATURE_BUZZER           0   // Melodie-Buzzer (GPIO38) — erst mit PCB
 #define FEATURE_CAN              0   // CAN-Bus (GPIO21/47) — erst mit PCB
 #define FEATURE_SG90             0   // Zusatz-Servo (GPIO8) — erst mit PCB

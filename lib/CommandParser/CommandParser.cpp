@@ -149,5 +149,34 @@ bool CommandParser::parse(const char* line, Command& out) {
         return true;
     }
 
+    if (equalsIgnoreCase(keyword, "TRIG")) {
+        out.type = Command::Type::TRIG;
+        char* vs = std::strtok(nullptr, " \t\r\n");
+        if (vs != nullptr) {
+            out.trigMv = std::strtof(vs, nullptr);
+        }
+        return true;
+    }
+
+    if (equalsIgnoreCase(keyword, "LEVEL")) {
+        out.type = Command::Type::LEVEL;
+        return true;
+    }
+
+    if (equalsIgnoreCase(keyword, "LEVELSTREAM")) {
+        out.type = Command::Type::LEVELSTREAM;
+        char* vs = std::strtok(nullptr, " \t\r\n");
+        if (vs != nullptr) {
+            if (equalsIgnoreCase(vs, "on")) {
+                out.levelStream = Command::StreamCmd::ON;
+            } else if (equalsIgnoreCase(vs, "off")) {
+                out.levelStream = Command::StreamCmd::OFF;
+            } else {
+                return false;
+            }
+        }
+        return true;
+    }
+
     return false;   // unbekanntes Kommando
 }

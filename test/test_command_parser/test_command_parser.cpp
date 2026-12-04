@@ -153,6 +153,44 @@ void test_prograndom(void) {
     TEST_ASSERT_TRUE(c.type == Command::Type::PROGRANDOM);
 }
 
+void test_trig(void) {
+    Command c;
+    TEST_ASSERT_TRUE(CommandParser::parse("TRIG 600", c));
+    TEST_ASSERT_TRUE(c.type == Command::Type::TRIG);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 600.0f, c.trigMv);
+
+    TEST_ASSERT_TRUE(CommandParser::parse("TRIG", c));   // Abfrage ohne Wert
+    TEST_ASSERT_TRUE(c.type == Command::Type::TRIG);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, -1.0f, c.trigMv);
+
+    TEST_ASSERT_TRUE(CommandParser::parse("trig 1500", c));   // klein geschrieben
+    TEST_ASSERT_TRUE(c.type == Command::Type::TRIG);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 1500.0f, c.trigMv);
+}
+
+void test_level(void) {
+    Command c;
+    TEST_ASSERT_TRUE(CommandParser::parse("LEVEL", c));
+    TEST_ASSERT_TRUE(c.type == Command::Type::LEVEL);
+    TEST_ASSERT_TRUE(CommandParser::parse("level", c));   // klein geschrieben
+    TEST_ASSERT_TRUE(c.type == Command::Type::LEVEL);
+}
+
+void test_levelstream(void) {
+    Command c;
+    TEST_ASSERT_TRUE(CommandParser::parse("LEVELSTREAM on", c));
+    TEST_ASSERT_TRUE(c.type == Command::Type::LEVELSTREAM);
+    TEST_ASSERT_TRUE(c.levelStream == Command::StreamCmd::ON);
+
+    TEST_ASSERT_TRUE(CommandParser::parse("LEVELSTREAM off", c));
+    TEST_ASSERT_TRUE(c.levelStream == Command::StreamCmd::OFF);
+
+    TEST_ASSERT_TRUE(CommandParser::parse("LEVELSTREAM", c));   // Abfrage
+    TEST_ASSERT_TRUE(c.levelStream == Command::StreamCmd::NONE);
+
+    TEST_ASSERT_FALSE(CommandParser::parse("LEVELSTREAM banana", c));
+}
+
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_move);
@@ -170,5 +208,8 @@ int main(void) {
     RUN_TEST(test_speed);
     RUN_TEST(test_random);
     RUN_TEST(test_prograndom);
+    RUN_TEST(test_trig);
+    RUN_TEST(test_level);
+    RUN_TEST(test_levelstream);
     return UNITY_END();
 }

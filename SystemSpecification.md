@@ -132,7 +132,7 @@ Aus den 7 Prüfungen ergibt sich ein **nierenförmiger** Arbeitsraum: große obe
      - **Snap-/Pop-out-Bewegung:** Direkter Sprung zum Ziel $(X, Y)$ mit maximaler physischer Servogeschwindigkeit.
      - **Lineare/sanfte Bewegung (Sweep):** Wegpunkt-Folge mit begrenzter Geschwindigkeit; die Rampe sorgt für eine kontrollierte Bahn.
 5. **Klasse `CommandParser`:** (hardwarefrei)
-   - Zerlegt Textbefehle (`MOVE`, `PEEK`, `STOP`, `STATUS`, `RAW`, `AUTO`, `RANDOM`, `REC`, `PLAY`, `MAP`, `RAMP`, `SPEED`, `RESETLOG`) in einen strukturierten `Command`.
+   - Zerlegt Textbefehle (`MOVE`, `PEEK`, `STOP`, `STATUS`, `RAW`, `AUTO`, `RANDOM`, `MAP`, `RAMP`, `SPEED`, `RESETLOG`, `TRIG`, `LEVEL`, `LEVELSTREAM`) in einen strukturierten `Command`.
 6. **Betriebsmodi:**
    - `MANUAL`: Direkte X/Y-Eingabe (Tap-to-Move-Karte / Joystick / BLE).
    - `RECORD_PLAYBACK`: Ringpuffer/Array zur Aufzeichnung von $(X, Y)$-Koordinaten in festen Zeitabständen (z.B. 20Hz) und deren Wiedergabe als Schleife.

@@ -9,8 +9,9 @@
 
 // Geparster Befehl
 struct Command {
-    enum class Type { NONE, MOVE, PEEK, STOP, STATUS, RAW, AUTO, MAP, RESETLOG, RAMP, SPEED, RANDOM, PROGRANDOM };
+    enum class Type { NONE, MOVE, PEEK, STOP, STATUS, RAW, AUTO, MAP, RESETLOG, RAMP, SPEED, RANDOM, PROGRANDOM, TRIG, LEVEL, LEVELSTREAM };
     enum class Peek { LEFT_PLUS, LEFT, RIGHT, RIGHT_PLUS, TOP, HIDE };
+    enum class StreamCmd { NONE, ON, OFF };
 
     Type type = Type::NONE;
     float x = 0.0f;            // MOVE: Ziel X [mm]
@@ -21,6 +22,8 @@ struct Command {
     uint16_t rawR = 1500;      // RAW: rechter Servo-Puls [us]
     float    ramp = -1.0f;     // RAMP: Strombegrenzung [us/s]; -1 = nur abfragen
     float    speed = -1.0f;    // SPEED: 0..100 %; -1 = nur abfragen
+    float    trigMv = -1.0f;   // TRIG: Ausloese-Schwelle [mV]; -1 = nur abfragen
+    StreamCmd levelStream = StreamCmd::NONE;   // LEVELSTREAM: ON/OFF; NONE = abfragen
 };
 
 class CommandParser {

@@ -75,11 +75,17 @@
 - Mikrofon-Varianten: **MIC1** direkt bestücken (Kapsel auf der Platine) **oder** Kapsel über
   **CN-MIC1** mit kurzem verdrilltem Kabel anschließen und in Schaumstoff lagern (Körper-/Windentkopplung).
 
-## 6. Firmware-Schnittstelle (später)
+## 6. Firmware-Schnittstelle
 
 - Signal: 0 … 3,1 V an ADC_TRIG_OUT (GPIO1, ADC1_CH0, 11-dB-Dämpfung).
-- Polling `analogRead()` alle 250–500 µs im Zustand ARMED.
-- Lockout während der Bewegung (RUNNING/HOMING); nach Stopp 300–500 ms Settling, dann wieder ARMEN.
+- `analogReadMilliVolts()` im Burst (~2 kHz) je 20-ms-Loop; Erkennung in `lib/AcousticTrigger`
+  (Edge-Trigger mit Hysterese, Peak-Hold für die Kalibrierung).
+- BLE-Befehle (aktiv, wenn `FEATURE_ACOUSTIC_TRIGGER` = 1):
+  - `TRIG <mV>` — Auslöse-Schwelle setzen (NVS-persistent); `TRIG` — abfragen.
+  - `LEVEL` — einmalige Meldung `LEVEL <aktuell> <peak> <schwelle>`.
+  - `LEVELSTREAM on|off` — periodische `LEVEL`-Meldung (~200 ms) zum Abgleichen.
+  - Event `FIRED <peak>` — Schwelle überschritten (aktuell ohne Servo-Aktion).
+- ARM/Lockout-Zustand (RUNNING/HOMING + Settling) folgt, sobald die Trigger-Aktion definiert ist.
 
 ## 7. Integration ins GrabGeist-PCB
 
