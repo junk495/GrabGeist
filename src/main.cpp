@@ -1303,16 +1303,17 @@ void loop() {
     }
 
     // Live-Anzeige, was das Mikrofon liefert (alle 200 ms). Das alte PWM-Log
-    // ist entfernt, weil die Servos zuverlaessig laufen.
+    // ist entfernt, weil die Servos zuverlaessig laufen. Der Peak-Detektor dehnt
+    // den Knall nur auf 1..3 ms; ein Momentanwert (raw/cur) waere daher fast
+    // immer 0. Deshalb hier den Peak je 200-ms-Fenster anzeigen und zuruecksetzen.
 #if FEATURE_ACOUSTIC_TRIGGER
     static uint32_t lastMicLog = 0;
     if (now - lastMicLog >= 200) {
         lastMicLog = now;
-        Serial.printf("MIC raw=%u cur=%.0f peak=%.0f thr=%.0f mV\n",
-                      (unsigned)analogRead(PIN_ACOUSTIC),
-                      (double)acoustic.currentMv(),
+        Serial.printf("MIC peak=%.0f thr=%.0f mV\n",
                       (double)acoustic.peakMv(),
                       (double)acoustic.thresholdMv());
+        acoustic.resetPeak();
     }
 #endif
 
