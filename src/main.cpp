@@ -1226,7 +1226,11 @@ void setup() {
     ledcAttach(PIN_BUZZER, 1000, 8);   // Buzzer-PWM einmalig einrichten (pcb/buzzer.md)
 #endif
 
-    // Autostart: Ablauf ohne Handy-Eingriff starten (auch nach Reset).
+    // Autostart: Ablauf sofort nach Boot starten — fuer "Dauerbetrieb" (Programm
+    // laeuft von allein und uebersteht Resets). Gegenstueck zum Akustik-Trigger:
+    // Autostart startet SOFORT, der Trigger WAARTET auf den Knall. Beide teilen
+    // sich den seqActive-Lockout (wer zuerst laeuft, blockiert den anderen).
+    // BLE spielt keine Rolle — Autostart greift auch ohne Verbindung.
     if (currentSequence.autostart && !currentSequence.steps.empty()) {
         startSequence();
     }

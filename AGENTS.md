@@ -32,7 +32,7 @@ Alle Maße werden als **eine zentrale, leicht anpassbare Konstante** (`constexpr
 - `lib/AcousticTrigger/` — akustische Auslöse-Schwelle (Schussknall-Trigger; Edge-Trigger + Hysterese + Peak-Hold)
 - `lib/CommandParser/` — Textbefehle → strukturierter `Command`
 - `lib/Workspace/` — erreichbarer Arbeitsraum (Nierenform: Karte, Snap, A*-Pfad)
-- `lib/Sequence/` — JSON-Ablauf (Move-/Preset-Schritte mit Speed + Haltezeit; `loop`/`autostart`)
+- `lib/Sequence/` — JSON-Ablauf (Move-/Preset-Schritte mit Speed + Haltezeit; Flags `loop`/`autostart`/`acousticTrigger`)
 - `lib/Point/` — gemeinsamer 2D-Punkt-Typ (`struct Point`, Header-only)
 - `test/` — native Unit-Tests (Unity)
 - `tools/test_gui.html` — BLE-Testoberfläche (Referenz; durch die PWA `GrabGeistApp` ersetzt)
@@ -51,6 +51,19 @@ Alle Maße werden als **eine zentrale, leicht anpassbare Konstante** (`constexpr
 - Datenfluss: Eingabe (`BleUart`) → `CommandParser`/`Sequence` → `Workspace` → `Kinematics` → `ServoController` → LEDC; Bewegung über Wegpunkt-Folge + `ServoSpeed`-Rampe.
 - Wiederverwendbare/testbare Logik in `lib/`; ESP32-spezifischer Code (BLE, LEDC) in `src/`.
 - IK-Solver `calculateIK(x, y, &thetaL, &thetaR)` ist **bimodal** (Knie nach außen + Over-Center) und lehnt ungültige/kollidierende Koordinaten mit `false` ab (siehe Spec §4).
+
+## Betriebsmodi (Trigger vs. Autostart)
+- Abläufe (`Sequence`) haben drei Flags: `loop` (Schleife), `autostart` (sofort nach
+  Boot starten) und `acousticTrigger` (per Schussknall starten).
+- **Akustik-Trigger** (`acousticTrigger`): wartet auf den Knall (GPIO1, Schwelle über
+  `TRIG`), piept einmal (Buzzer GPIO38) und startet den Ablauf. Nach Ablauf-Ende
+  (`loop = false`) ist der Trigger wieder scharf.
+- **Autostart** (`autostart`): startet den Ablauf **sofort beim Boot** — für den
+  Dauerbetrieb ohne App/Trigger und als „Resume nach Reset“. Prüft **keine** BLE-Verbindung.
+- Beide teilen sich den `seqActive`-Lockout: läuft der Ablauf bereits, startet keiner von
+  beiden neu. Für „auf Knall warten“ also `acousticTrigger` an und `autostart` aus.
+- Nach Reset lädt die Firmware den letzten Ablauf (`/sequence.json`) und die Schwelle
+  (NVS) automatisch wieder — die Konfiguration übersteht Resets und Batteriewechsel.
 
 ## App (getrenntes Repo)
 - Die Bedienoberfläche ist eine **PWA im Repo `GrabGeistApp`** (Web Bluetooth, Nordic UART Service) — nicht in diesem Repo.

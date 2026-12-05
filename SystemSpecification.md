@@ -140,7 +140,7 @@ Aus den 7 Prüfungen ergibt sich ein **nierenförmiger** Arbeitsraum: große obe
    - `PRESET`: Fest kodierte Trajektorien (Sweep links–rechts, Pop-out und zurück).
       → Umsetzung: ersetzt durch **JSON-Abläufe** (`Sequence`, über die PWA/BLE bearbeitet; persistent als benannte Abläufe gespeichert).
 
-> **Implementierungsstatus:** `MANUAL`, `RECORD_PLAYBACK` (Pulsbreiten statt (X,Y), da „Versteckt"/„Beide oben" direkte Servo-Positionen sind) und `RANDOM` sind umgesetzt. Zusätzlich existieren eine konfigurierbare Servo-Rampe (`ServoSpeed`), ein Reset-Log (NVS) und persistente JSON-Abläufe (`Sequence`: benannte Abläufe mit `loop`/`autostart`, `SEQ_*`-Befehle über BLE). Bedienung über BLE (Nordic UART Service, NimBLE); die Oberfläche ist die PWA im Repo `GrabGeistApp`. `PRESET` ist durch JSON-Abläufe ersetzt.
+> **Implementierungsstatus:** `MANUAL`, `RECORD_PLAYBACK` (Pulsbreiten statt (X,Y), da „Versteckt"/„Beide oben" direkte Servo-Positionen sind) und `RANDOM` sind umgesetzt. Zusätzlich existieren eine konfigurierbare Servo-Rampe (`ServoSpeed`), ein Reset-Log (NVS) und persistente JSON-Abläufe (`Sequence`: benannte Abläufe mit den Flags `loop`/`autostart`/`acousticTrigger`, `SEQ_*`-Befehle über BLE). Der **Akustik-Trigger** (GPIO1, einstellbare Schwelle über `TRIG`, Pegel-/Peak-Anzeige über `LEVEL`/`LEVELSTREAM`) startet bei Knall den Ablauf und piept einmal über den Buzzer (GPIO38). Abgrenzung: `autostart` startet den Ablauf **sofort beim Boot** (Dauerbetrieb/Resume nach Reset, ohne BLE-Prüfung), der Trigger **wartet** auf den Knall. Bedienung über BLE (Nordic UART Service, NimBLE); die Oberfläche ist die PWA im Repo `GrabGeistApp`. `PRESET` ist durch JSON-Abläufe ersetzt.
 
 
 
