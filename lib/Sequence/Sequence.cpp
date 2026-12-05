@@ -41,6 +41,7 @@ void serializeToDoc(const Sequence& seq, JsonDocument& doc) {
     root["name"] = seq.name;
     root["loop"] = seq.loop;
     root["autostart"] = seq.autostart;
+    root["acousticTrigger"] = seq.acousticTrigger;
 
     JsonArray steps = root.createNestedArray("steps");
     for (const auto& step : seq.steps) {
@@ -131,6 +132,7 @@ bool Sequence::fromJson(const char* json, Sequence& out, std::string* error) {
     out.name = root["name"] | "";
     out.loop = root["loop"] | true;
     out.autostart = root["autostart"] | false;
+    out.acousticTrigger = root["acousticTrigger"] | false;
 
     const JsonArray steps = root["steps"].as<JsonArray>();
     if (steps.isNull()) {

@@ -38,6 +38,10 @@ static const uint8_t PIN_SERVO_RIGHT = 4;
 static const uint8_t PIN_ACOUSTIC = 1;   // ADC1_CH0 (GPIO1) — siehe pcb/akustik_trigger.md
 #endif
 
+#if FEATURE_BUZZER
+static const uint8_t PIN_BUZZER = 38;   // LEDC-PWM — siehe pcb/buzzer.md
+#endif
+
 // ---------------------------------------------------------------------------
 // PWM (LEDC) fuer 270-Grad-RC-Servos: 50 Hz, 14 Bit.
 // Hinweis: ESP32-S3-LEDC erlaubt maximal 14 Bit Aufloesung.
@@ -125,6 +129,15 @@ static void saveAcousticThreshold() {
     prefs.putFloat("trigThreshold", acoustic.thresholdMv());
     prefs.end();
 }
+#endif
+
+#if FEATURE_BUZZER
+// Trigger-Feedback: passiver Buzzer an GPIO38 (pcb/buzzer.md). Piepst beim
+// Ausloesen einmal kurz; wird nicht-blockierend im Loop wieder abgeschaltet.
+static const uint32_t BUZZER_FREQ_HZ = 2700;   // Resonanzfrequenz
+static const uint32_t BUZZER_BEEP_MS  = 200;
+static bool     buzzerBeeping = false;
+static uint32_t buzzerBeepStart = 0;
 #endif
 
 // Wegpunkt-Folge (X/Y), abgearbeitet nach Ankunft der Rampe:
@@ -930,6 +943,18 @@ static void updateAcoustic(uint32_t now) {
             snprintf(buf, sizeof(buf), "FIRED %.0f", (double)acoustic.peakMv());
             Serial.println(buf);
             ble.sendLine(buf);
+
+            // Trigger-Aktion nur, wenn das geladene Programm den Akustik-Trigger
+            // aktiviert hat (Checkbox "Akustik-Trigger" im Programm-Menue) und der
+            // Ablauf nicht schon laeuft.
+            if (currentSequence.acousticTrigger && !seqActive) {
+#if FEATURE_BUZZER
+                ledcWriteTone(PIN_BUZZER, BUZZER_FREQ_HZ);
+                buzzerBeeping = true;
+                buzzerBeepStart = now;
+#endif
+                startSequence();
+            }
         }
     }
 
@@ -983,10 +1008,11 @@ void handleLine(const char* line) {
         return;
     }
     if (std::strcmp(line, "SEQ_GET") == 0) {
-        char buf[64];
-        snprintf(buf, sizeof(buf), "SEQ_STATE loop=%d autostart=%d steps=%u",
+        char buf[80];
+        snprintf(buf, sizeof(buf), "SEQ_STATE loop=%d autostart=%d acousticTrigger=%d steps=%u",
                  currentSequence.loop ? 1 : 0,
                  currentSequence.autostart ? 1 : 0,
+                 currentSequence.acousticTrigger ? 1 : 0,
                  (unsigned)currentSequence.steps.size());
         ble.sendLine(buf);
         return;
@@ -1196,6 +1222,10 @@ void setup() {
     analogSetPinAttenuation(PIN_ACOUSTIC, ADC_11db);   // 0..3,1 V Vollausschlag
 #endif
 
+#if FEATURE_BUZZER
+    ledcAttach(PIN_BUZZER, 1000, 8);   // Buzzer-PWM einmalig einrichten (pcb/buzzer.md)
+#endif
+
     // Autostart: Ablauf ohne Handy-Eingriff starten (auch nach Reset).
     if (currentSequence.autostart && !currentSequence.steps.empty()) {
         startSequence();
@@ -1271,6 +1301,13 @@ void loop() {
 
 #if FEATURE_ACOUSTIC_TRIGGER
     updateAcoustic(now);
+#endif
+
+#if FEATURE_BUZZER
+    if (buzzerBeeping && now - buzzerBeepStart >= BUZZER_BEEP_MS) {
+        ledcWriteTone(PIN_BUZZER, 0);
+        buzzerBeeping = false;
+    }
 #endif
 
     // Wegpunkt-Fortschritt: erst wenn die Rampe den aktuellen Punkt erreicht hat.

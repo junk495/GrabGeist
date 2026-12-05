@@ -35,6 +35,7 @@ struct Sequence {
     std::string name;
     bool loop = true;
     bool autostart = false;   // Ablauf nach Reset automatisch starten
+    bool acousticTrigger = false;   // Ablauf per Schussknall-Trigger starten
     std::vector<Step> steps;
 
     // JSON -> Sequence. Liefert false bei ungueltigem JSON/Schema.

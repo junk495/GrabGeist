@@ -14,6 +14,7 @@ static Sequence makeFullSequence() {
     s.name = "Test-Show";
     s.loop = true;
     s.autostart = true;
+    s.acousticTrigger = true;
 
     Sequence::Step st;
     st.type = Sequence::StepType::PRESET;
@@ -38,6 +39,7 @@ void test_default_empty(void) {
     TEST_ASSERT_EQUAL_UINT32(1, s.version);
     TEST_ASSERT_TRUE(s.loop);
     TEST_ASSERT_FALSE(s.autostart);
+    TEST_ASSERT_FALSE(s.acousticTrigger);
     TEST_ASSERT_TRUE(s.steps.empty());
 }
 
@@ -53,6 +55,7 @@ void test_roundtrip(void) {
     TEST_ASSERT_EQUAL_STRING("Test-Show", out.name.c_str());
     TEST_ASSERT_TRUE(out.loop);
     TEST_ASSERT_TRUE(out.autostart);
+    TEST_ASSERT_TRUE(out.acousticTrigger);
     TEST_ASSERT_EQUAL_UINT(2u, (unsigned)out.steps.size());
 
     TEST_ASSERT_TRUE(out.steps[0].type == Sequence::StepType::PRESET);
@@ -135,13 +138,26 @@ void test_to_json_compact(void) {
     std::string err;
     TEST_ASSERT_TRUE(Sequence::fromJson(json.c_str(), out, &err));
     TEST_ASSERT_TRUE(out.autostart);
+    TEST_ASSERT_TRUE(out.acousticTrigger);
     TEST_ASSERT_EQUAL_UINT(2u, (unsigned)out.steps.size());
+}
+
+void test_acoustic_trigger(void) {
+    Sequence s;
+    std::string err;
+    // explizit true
+    TEST_ASSERT_TRUE(Sequence::fromJson(R"({"version":1,"acousticTrigger":true,"steps":[]})", s, &err));
+    TEST_ASSERT_TRUE(s.acousticTrigger);
+    // Feld fehlt -> Standard false
+    TEST_ASSERT_TRUE(Sequence::fromJson(R"({"version":1,"steps":[]})", s, &err));
+    TEST_ASSERT_FALSE(s.acousticTrigger);
 }
 
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_default_empty);
     RUN_TEST(test_autostart);
+    RUN_TEST(test_acoustic_trigger);
     RUN_TEST(test_to_json_compact);
     RUN_TEST(test_roundtrip);
     RUN_TEST(test_speed_clamp);

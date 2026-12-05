@@ -84,8 +84,10 @@
   - `TRIG <mV>` — Auslöse-Schwelle setzen (NVS-persistent); `TRIG` — abfragen.
   - `LEVEL` — einmalige Meldung `LEVEL <aktuell> <peak> <schwelle>`.
   - `LEVELSTREAM on|off` — periodische `LEVEL`-Meldung (~200 ms) zum Abgleichen.
-  - Event `FIRED <peak>` — Schwelle überschritten (aktuell ohne Servo-Aktion).
-- ARM/Lockout-Zustand (RUNNING/HOMING + Settling) folgt, sobald die Trigger-Aktion definiert ist.
+  - Event `FIRED <peak>` — Schwelle überschritten → startet den geladenen Ablauf
+    (`currentSequence`, entspricht „Abspielen“), falls vorhanden und nicht schon aktiv.
+- Lockout: Während ein Ablauf läuft (`seqActive`), löst ein weiterer Knall keinen Neustart aus.
+  (Nach Ablauf-Ende — bei `loop = false` — ist der Trigger wieder scharf.)
 
 ## 7. Integration ins GrabGeist-PCB
 
