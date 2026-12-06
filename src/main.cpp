@@ -958,11 +958,17 @@ static void sendLevelReport() {
 // dehnt den µs-Knall auf 1..3 ms; ein einzelner Read pro 20-ms-Loop wuerde ihn
 // verpassen — daher hier ein Burst (~2 kHz) je Loop-Durchlauf.
 static void updateAcoustic(uint32_t now) {
-    // Trigger gesperrt, solange ein Ablauf laeuft (die eigenen Servo-/Buzzer-
-    // Geraeusche wuerden sonst sofort wieder ausloesen = Rueckkopplung) oder die
-    // Sperrzeit nach dem letzten Ausloesen/Ablauf noch laeuft (Settling). Zustand
-    // zuruecksetzen, damit nach der Sperre sauber neu armiert wird.
-    if (seqActive || now < acousticLockUntilMs) {
+    // Trigger gesperrt, solange ein Ablauf laeuft oder der Buzzer piept (die
+    // eigenen Servo-/Buzzer-Geraeusche wuerden sonst sofort wieder ausloesen =
+    // Rueckkopplung) oder die Sperrzeit nach dem letzten Ausloesen/Ablauf noch
+    // laeuft (Settling). Zustand zuruecksetzen, damit nach der Sperre sauber neu
+    // armiert wird.
+    if (seqActive
+        || now < acousticLockUntilMs
+#if FEATURE_BUZZER
+        || buzzerBeeping
+#endif
+    ) {
         acoustic.reset();
         return;
     }

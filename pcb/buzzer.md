@@ -39,7 +39,7 @@ GPIO38 (U1.35) ── R9 (1k) ── Q2.Basis
 - `ledcAttach(38, 2750, 8);` — einmalig; danach `ledcWrite(38, 0);` (Ruhezustand LOW).
 - Ton: `ledcWrite(38, 128);` — Aus: `ledcWrite(38, 0);` (zwingend 0 % Duty, niemals dauerhaft HIGH,
   sonst fließen ~200 mA DC durch die 16-Ω-Spule).
-- Test: Befehl `BUZZ` über BLE (bzw. Button „Test-Piep“ in der App).
+- Test: Befehl `BUZZ` über BLE (z. B. BLE-Terminal).
 
 ## 4. Hinweise
 
