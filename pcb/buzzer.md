@@ -35,9 +35,10 @@ GPIO38 (U1.35) ── R9 (1k) ── Q2.Basis
 
 ## 3. Firmware (LEDC, Arduino Core 3.x)
 
-- `ledcAttach(38, 2700, 8);` — einmalig (Resonanzfrequenz).
-- `ledcWrite(38, 128);` — Ton starten (50 % Tastverhältnis); `ledcWrite(38, 0)` = aus.
-- Resonanz **2,7 kHz** → Noten um **2–4 kHz** sind am lautesten.
+- Frequenz **2750 Hz** (Resonanz, gemessen), **8 Bit**, Duty **128** = exakt 50 % (Rechteck).
+- `ledcAttach(38, 2750, 8);` — einmalig; danach `ledcWrite(38, 0);` (Ruhezustand LOW).
+- Ton: `ledcWrite(38, 128);` — Aus: `ledcWrite(38, 0);` (zwingend 0 % Duty, niemals dauerhaft HIGH,
+  sonst fließen ~200 mA DC durch die 16-Ω-Spule).
 - Test: Befehl `BUZZ` über BLE (bzw. Button „Test-Piep“ in der App).
 
 ## 4. Hinweise

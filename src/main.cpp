@@ -136,9 +136,9 @@ static void saveAcousticThreshold() {
 #if FEATURE_BUZZER
 // Trigger-Feedback: passiver Buzzer an GPIO38 (pcb/buzzer.md). Piepst beim
 // Ausloesen einmal kurz; wird nicht-blockierend im Loop wieder abgeschaltet.
-static const uint32_t BUZZER_FREQ_HZ = 2700;   // Resonanzfrequenz
+static const uint32_t BUZZER_FREQ_HZ = 2750;   // Resonanzfrequenz (gemessen)
 static const uint32_t BUZZER_BEEP_MS  = 200;
-static const int      BUZZER_DUTY     = 128;   // 50 % Tastverhaeltnis (8 Bit)
+static const int      BUZZER_DUTY     = 128;   // exakt 50 % Tastverhaeltnis (8 Bit)
 static bool     buzzerBeeping = false;
 static uint32_t buzzerBeepStart = 0;
 
@@ -1265,6 +1265,7 @@ void setup() {
 
 #if FEATURE_BUZZER
     ledcAttach(PIN_BUZZER, BUZZER_FREQ_HZ, 8);   // Buzzer-PWM einmalig einrichten (pcb/buzzer.md)
+    ledcWrite(PIN_BUZZER, 0);                    // Ruhezustand: 0 % Duty (LOW) — kein DC durch die Spule
 #endif
 
     // Autostart: Ablauf sofort nach Boot starten — fuer "Dauerbetrieb" (Programm
