@@ -114,6 +114,8 @@ static uint32_t        lastLevelReportMs = 0;
 
 static const uint32_t LEVEL_REPORT_INTERVAL_MS = 200;
 static const int      ACOUSTIC_SAMPLES_PER_LOOP = 40;   // ~2 kHz bei 20 ms Loop
+static const uint32_t ACOUSTIC_LOCK_MS = 1500;          // Sperrzeit nach Ausloesen/Ablauf (gegen Rueckkopplung)
+static uint32_t acousticLockUntilMs = 0;                // Trigger gesperrt bis zu diesem Zeitpunkt
 
 static void loadAcousticThreshold() {
     Preferences prefs;
@@ -136,8 +138,16 @@ static void saveAcousticThreshold() {
 // Ausloesen einmal kurz; wird nicht-blockierend im Loop wieder abgeschaltet.
 static const uint32_t BUZZER_FREQ_HZ = 2700;   // Resonanzfrequenz
 static const uint32_t BUZZER_BEEP_MS  = 200;
+static const int      BUZZER_DUTY     = 128;   // 50 % Tastverhaeltnis (8 Bit)
 static bool     buzzerBeeping = false;
 static uint32_t buzzerBeepStart = 0;
+
+// Einmaligen Piep starten (nicht-blockierend; Abschaltung im Loop).
+static void startBeep(uint32_t now) {
+    ledcWrite(PIN_BUZZER, BUZZER_DUTY);
+    buzzerBeeping = true;
+    buzzerBeepStart = now;
+}
 #endif
 
 // Wegpunkt-Folge (X/Y), abgearbeitet nach Ankunft der Rampe:
@@ -892,6 +902,9 @@ static void updateSequence() {
         if (!currentSequence.loop) {
             seqActive = false;
             servoSpeedPercent = 100.0f;   // Schritt-Geschwindigkeit nicht "kleben" lassen
+#if FEATURE_ACOUSTIC_TRIGGER
+            acousticLockUntilMs = now + ACOUSTIC_LOCK_MS;   // Settling nach Ablauf (Servo-Nachlauf)
+#endif
             return;
         }
         seqIndex = 0;
@@ -936,11 +949,20 @@ static void sendLevelReport() {
 // dehnt den µs-Knall auf 1..3 ms; ein einzelner Read pro 20-ms-Loop wuerde ihn
 // verpassen — daher hier ein Burst (~2 kHz) je Loop-Durchlauf.
 static void updateAcoustic(uint32_t now) {
+    // Trigger gesperrt, solange ein Ablauf laeuft (die eigenen Servo-/Buzzer-
+    // Geraeusche wuerden sonst sofort wieder ausloesen = Rueckkopplung) oder die
+    // Sperrzeit nach dem letzten Ausloesen/Ablauf noch laeuft (Settling). Zustand
+    // zuruecksetzen, damit nach der Sperre sauber neu armiert wird.
+    if (seqActive || now < acousticLockUntilMs) {
+        acoustic.reset();
+        return;
+    }
+
     for (int i = 0; i < ACOUSTIC_SAMPLES_PER_LOOP; ++i) {
         const float mv = (float)analogReadMilliVolts(PIN_ACOUSTIC);
         if (acoustic.update(mv, now)) {
             char buf[48];
-            snprintf(buf, sizeof(buf), "FIRED %.0f", (double)acoustic.peakMv());
+            snprintf(buf, sizeof(buf), "FIRED %.0f", (double)acoustic.currentMv());
             Serial.println(buf);
             ble.sendLine(buf);
 
@@ -949,11 +971,10 @@ static void updateAcoustic(uint32_t now) {
             // Ablauf nicht schon laeuft.
             if (currentSequence.acousticTrigger && !seqActive) {
 #if FEATURE_BUZZER
-                ledcWriteTone(PIN_BUZZER, BUZZER_FREQ_HZ);
-                buzzerBeeping = true;
-                buzzerBeepStart = now;
+                startBeep(now);
 #endif
                 startSequence();
+                acousticLockUntilMs = now + ACOUSTIC_LOCK_MS;   // gegen Buzzer-Feedback
             }
         }
     }
@@ -1194,6 +1215,13 @@ void handleLine(const char* line) {
         }
 #endif
 
+#if FEATURE_BUZZER
+        case Command::Type::BUZZ:
+            startBeep(millis());
+            ble.sendLine("BUZZ");
+            break;
+#endif
+
         default:
             break;
     }
@@ -1223,7 +1251,7 @@ void setup() {
 #endif
 
 #if FEATURE_BUZZER
-    ledcAttach(PIN_BUZZER, 1000, 8);   // Buzzer-PWM einmalig einrichten (pcb/buzzer.md)
+    ledcAttach(PIN_BUZZER, BUZZER_FREQ_HZ, 8);   // Buzzer-PWM einmalig einrichten (pcb/buzzer.md)
 #endif
 
     // Autostart: Ablauf sofort nach Boot starten — fuer "Dauerbetrieb" (Programm
@@ -1309,7 +1337,7 @@ void loop() {
 
 #if FEATURE_BUZZER
     if (buzzerBeeping && now - buzzerBeepStart >= BUZZER_BEEP_MS) {
-        ledcWriteTone(PIN_BUZZER, 0);
+        ledcWrite(PIN_BUZZER, 0);
         buzzerBeeping = false;
     }
 #endif

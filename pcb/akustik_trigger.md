@@ -84,8 +84,9 @@
   - `TRIG <mV>` — Auslöse-Schwelle setzen (NVS-persistent); `TRIG` — abfragen.
   - `LEVEL` — einmalige Meldung `LEVEL <aktuell> <peak> <schwelle>`.
   - `LEVELSTREAM on|off` — periodische `LEVEL`-Meldung (~200 ms) zum Abgleichen.
-  - Event `FIRED <peak>` — Schwelle überschritten → startet den geladenen Ablauf
-    (`currentSequence`, entspricht „Abspielen“), falls vorhanden und nicht schon aktiv.
+  - Event `FIRED <pegel>` — Schwelle überschritten (Pegel beim Auslösen) → startet den
+    geladenen Ablauf (`currentSequence`, entspricht „Abspielen“), falls vorhanden und nicht
+    schon aktiv.
 - Lockout: Während ein Ablauf läuft (`seqActive`), löst ein weiterer Knall keinen Neustart aus.
   (Nach Ablauf-Ende — bei `loop = false` — ist der Trigger wieder scharf.)
 - Abgrenzung `autostart`: startet den Ablauf **sofort beim Boot** (Dauerbetrieb/Resume nach

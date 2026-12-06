@@ -178,5 +178,10 @@ bool CommandParser::parse(const char* line, Command& out) {
         return true;
     }
 
+    if (equalsIgnoreCase(keyword, "BUZZ")) {
+        out.type = Command::Type::BUZZ;
+        return true;
+    }
+
     return false;   // unbekanntes Kommando
 }

@@ -191,6 +191,14 @@ void test_levelstream(void) {
     TEST_ASSERT_FALSE(CommandParser::parse("LEVELSTREAM banana", c));
 }
 
+void test_buzz(void) {
+    Command c;
+    TEST_ASSERT_TRUE(CommandParser::parse("BUZZ", c));
+    TEST_ASSERT_TRUE(c.type == Command::Type::BUZZ);
+    TEST_ASSERT_TRUE(CommandParser::parse("buzz", c));   // klein geschrieben
+    TEST_ASSERT_TRUE(c.type == Command::Type::BUZZ);
+}
+
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_move);
@@ -211,5 +219,6 @@ int main(void) {
     RUN_TEST(test_trig);
     RUN_TEST(test_level);
     RUN_TEST(test_levelstream);
+    RUN_TEST(test_buzz);
     return UNITY_END();
 }
