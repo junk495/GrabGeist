@@ -24,6 +24,7 @@ struct Command {
     float    speed = -1.0f;    // SPEED: 0..100 %; -1 = nur abfragen
     float    trigMv = -1.0f;   // TRIG: Ausloese-Schwelle [mV]; -1 = nur abfragen
     StreamCmd levelStream = StreamCmd::NONE;   // LEVELSTREAM: ON/OFF; NONE = abfragen
+    float    buzzFreq = -1.0f;   // BUZZ: Piep-Frequenz [Hz]; -1 = Standard (2700)
 };
 
 class CommandParser {

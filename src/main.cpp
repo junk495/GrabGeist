@@ -143,10 +143,19 @@ static bool     buzzerBeeping = false;
 static uint32_t buzzerBeepStart = 0;
 
 // Einmaligen Piep starten (nicht-blockierend; Abschaltung im Loop).
-static void startBeep(uint32_t now) {
+// freqHz = Frequenz fuer den Test-Piep (zum Finden der Resonanz).
+static void startBeepAt(uint32_t now, uint32_t freqHz) {
+    if (freqHz < 100) freqHz = 100;
+    if (freqHz > 20000) freqHz = 20000;
+    ledcDetach(PIN_BUZZER);
+    ledcAttach(PIN_BUZZER, freqHz, 8);
     ledcWrite(PIN_BUZZER, BUZZER_DUTY);
     buzzerBeeping = true;
     buzzerBeepStart = now;
+}
+
+static void startBeep(uint32_t now) {
+    startBeepAt(now, BUZZER_FREQ_HZ);
 }
 #endif
 
@@ -1217,7 +1226,11 @@ void handleLine(const char* line) {
 
 #if FEATURE_BUZZER
         case Command::Type::BUZZ:
-            startBeep(millis());
+            if (cmd.buzzFreq > 0.0f) {
+                startBeepAt(millis(), (uint32_t)cmd.buzzFreq);
+            } else {
+                startBeep(millis());
+            }
             ble.sendLine("BUZZ");
             break;
 #endif

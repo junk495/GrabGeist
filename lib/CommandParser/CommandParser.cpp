@@ -180,6 +180,10 @@ bool CommandParser::parse(const char* line, Command& out) {
 
     if (equalsIgnoreCase(keyword, "BUZZ")) {
         out.type = Command::Type::BUZZ;
+        char* vs = std::strtok(nullptr, " \t\r\n");
+        if (vs != nullptr) {
+            out.buzzFreq = std::strtof(vs, nullptr);
+        }
         return true;
     }
 

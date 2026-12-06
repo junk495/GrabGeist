@@ -195,6 +195,12 @@ void test_buzz(void) {
     Command c;
     TEST_ASSERT_TRUE(CommandParser::parse("BUZZ", c));
     TEST_ASSERT_TRUE(c.type == Command::Type::BUZZ);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, -1.0f, c.buzzFreq);   // ohne Frequenz -> Standard
+
+    TEST_ASSERT_TRUE(CommandParser::parse("BUZZ 2300", c));
+    TEST_ASSERT_TRUE(c.type == Command::Type::BUZZ);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 2300.0f, c.buzzFreq);
+
     TEST_ASSERT_TRUE(CommandParser::parse("buzz", c));   // klein geschrieben
     TEST_ASSERT_TRUE(c.type == Command::Type::BUZZ);
 }
