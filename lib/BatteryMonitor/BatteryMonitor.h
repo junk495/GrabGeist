@@ -14,7 +14,7 @@ public:
     static constexpr float REARM_V        = 6.8f;    // Hysterese (Re-Arm)
     static constexpr float FULL_V         = 8.4f;    // 100 %
     static constexpr float EMPTY_V        = 6.0f;    // 0 %
-    static constexpr float DIVIDER_FACTOR = 3.128f;  // (100k + 47k) / 47k
+    static constexpr float DIVIDER_FACTOR = 3.141f;  // kalibriert (nominal 3.128 aus 100k/47k; ~0,4 % Korrektur)
 
     // ADC-Millivolt (nach Teiler) -> Batteriespannung in Volt.
     static float adcMillivoltsToBattery(float adcMv) {

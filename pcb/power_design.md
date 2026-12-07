@@ -207,9 +207,9 @@ VCC (geschützt) ──► R2 (100 k) ──┬──► GPIO6 (ADC1_CH5)
 
 **Hinweise:**
 - Abgriff auf der **geschützten/geschalteten `VCC`** (nach PTC + Q1, hinter dem Hauptschalter), damit im „Aus"-Zustand nichts entlädt (Ruhestrom ~57 µA).
-- Rückrechnung: `V_BAT = V_ADC × 3,128`.
-- Firmware (später): `analogReadMilliVolts(GPIO6)` (11 dB) → `× 3,128 / 1000`. Cutoff ~6,4 V, Hysterese ~6,8 V.
-- Einmal gegen Multimeter kalibrieren (1 %-Widerstände + ADC-Offset).
+- Rückrechnung: `V_BAT = V_ADC × 3,141` (kalibriert; nominal 3,128 aus 100k/47k).
+- Firmware: `analogReadMilliVolts(GPIO6)` (11 dB) → `× 3,141 / 1000`. Cutoff ~6,4 V, Hysterese ~6,8 V.
+- Kalibriert gegen Netzteil (Messreihe 6,3–8,5 V): Faktor **3,141** statt 3,128 (~0,4 % Korrektur).
 
 ## 6. Verbindungen / Pinbelegung
 

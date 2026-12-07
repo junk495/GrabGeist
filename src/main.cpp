@@ -1405,6 +1405,7 @@ void loop() {
         battery.update(vBat);
 
         sendBatteryReport();
+        Serial.printf("BATT %d mV %d%%\n", batteryMv, batteryPercent);
 
         // Akku leer -> Ablauf stoppen (Brownout-Schutz), einmalig beim Uebergang.
         if (battery.cutoffActive() && !wasCutoff) {
