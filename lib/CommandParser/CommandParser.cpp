@@ -187,5 +187,10 @@ bool CommandParser::parse(const char* line, Command& out) {
         return true;
     }
 
+    if (equalsIgnoreCase(keyword, "BATTERY")) {
+        out.type = Command::Type::BATTERY;
+        return true;
+    }
+
     return false;   // unbekanntes Kommando
 }

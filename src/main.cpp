@@ -18,6 +18,7 @@
 #include <ServoSpeed.h>
 #include <Workspace.h>
 #include <AcousticTrigger.h>
+#include <BatteryMonitor.h>
 
 #include <cstring>
 #include <string>
@@ -40,6 +41,10 @@ static const uint8_t PIN_ACOUSTIC = 1;   // ADC1_CH0 (GPIO1) — siehe pcb/akust
 
 #if FEATURE_BUZZER
 static const uint8_t PIN_BUZZER = 38;   // LEDC-PWM — siehe pcb/buzzer.md
+#endif
+
+#if FEATURE_BATTERY_MONITOR
+static const uint8_t PIN_BATTERY = 6;   // ADC1_CH5 (GPIO6) — Akku-Teiler (pcb/power_design.md)
 #endif
 
 // ---------------------------------------------------------------------------
@@ -156,6 +161,23 @@ static void startBeepAt(uint32_t now, uint32_t freqHz) {
 
 static void startBeep(uint32_t now) {
     startBeepAt(now, BUZZER_FREQ_HZ);
+}
+#endif
+
+#if FEATURE_BATTERY_MONITOR
+// Akku-Spannungsueberwachung (2S LiPo, Teiler 100k/47k -> GPIO6).
+// Cutoff bei < 6.4 V, Re-Arm erst ab > 6.8 V (Hysterese, siehe power_design.md).
+static BatteryMonitor battery;
+static int      batteryMv = 0;       // letzte Batteriespannung in mV
+static int      batteryPercent = 0;
+static uint32_t lastBatteryReadMs = 0;
+static const uint32_t BATTERY_READ_INTERVAL_MS = 5000;
+
+static void sendBatteryReport() {
+    char buf[48];
+    snprintf(buf, sizeof(buf), "BATTERY %d %d %d",
+             batteryMv, batteryPercent, battery.cutoffActive() ? 1 : 0);
+    ble.sendLine(buf);
 }
 #endif
 
@@ -1241,6 +1263,12 @@ void handleLine(const char* line) {
             break;
 #endif
 
+#if FEATURE_BATTERY_MONITOR
+        case Command::Type::BATTERY:
+            sendBatteryReport();
+            break;
+#endif
+
         default:
             break;
     }
@@ -1272,6 +1300,10 @@ void setup() {
 #if FEATURE_BUZZER
     ledcAttach(PIN_BUZZER, BUZZER_FREQ_HZ, 8);   // Buzzer-PWM einmalig einrichten (pcb/buzzer.md)
     ledcWrite(PIN_BUZZER, 0);                    // Ruhezustand: 0 % Duty (LOW) — kein DC durch die Spule
+#endif
+
+#if FEATURE_BATTERY_MONITOR
+    analogSetPinAttenuation(PIN_BATTERY, ADC_11db);   // 0..3,1 V Vollausschlag (Teiler)
 #endif
 
     // Autostart: Ablauf sofort nach Boot starten — fuer "Dauerbetrieb" (Programm
@@ -1359,6 +1391,32 @@ void loop() {
     if (buzzerBeeping && now - buzzerBeepStart >= BUZZER_BEEP_MS) {
         ledcWrite(PIN_BUZZER, 0);
         buzzerBeeping = false;
+    }
+#endif
+
+#if FEATURE_BATTERY_MONITOR
+    if (now - lastBatteryReadMs >= BATTERY_READ_INTERVAL_MS) {
+        lastBatteryReadMs = now;
+        const float adcMv = (float)analogReadMilliVolts(PIN_BATTERY);
+        const float vBat = BatteryMonitor::adcMillivoltsToBattery(adcMv);
+        batteryMv = (int)(vBat * 1000.0f + 0.5f);
+        batteryPercent = BatteryMonitor::voltageToPercent(vBat);
+        const bool wasCutoff = battery.cutoffActive();
+        battery.update(vBat);
+
+        sendBatteryReport();
+
+        // Akku leer -> Ablauf stoppen (Brownout-Schutz), einmalig beim Uebergang.
+        if (battery.cutoffActive() && !wasCutoff) {
+            autoActive = false;
+            randomActive = false;
+            progRandomActive = false;
+            seqActive = false;
+            servoSpeedPercent = 100.0f;
+            setServoDirect(HIDE_PULSE_L, HIDE_PULSE_R);
+            Serial.println("Akku leer — Cutoff (Servos stoppen).");
+            ble.sendLine("BATTERY LOW");
+        }
     }
 #endif
 

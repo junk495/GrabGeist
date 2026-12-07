@@ -9,7 +9,7 @@
 
 // Geparster Befehl
 struct Command {
-    enum class Type { NONE, MOVE, PEEK, STOP, STATUS, RAW, AUTO, MAP, RESETLOG, RAMP, SPEED, RANDOM, PROGRANDOM, TRIG, LEVEL, LEVELSTREAM, BUZZ };
+    enum class Type { NONE, MOVE, PEEK, STOP, STATUS, RAW, AUTO, MAP, RESETLOG, RAMP, SPEED, RANDOM, PROGRANDOM, TRIG, LEVEL, LEVELSTREAM, BUZZ, BATTERY };
     enum class Peek { LEFT_PLUS, LEFT, RIGHT, RIGHT_PLUS, TOP, HIDE };
     enum class StreamCmd { NONE, ON, OFF };
 

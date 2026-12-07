@@ -205,6 +205,14 @@ void test_buzz(void) {
     TEST_ASSERT_TRUE(c.type == Command::Type::BUZZ);
 }
 
+void test_battery(void) {
+    Command c;
+    TEST_ASSERT_TRUE(CommandParser::parse("BATTERY", c));
+    TEST_ASSERT_TRUE(c.type == Command::Type::BATTERY);
+    TEST_ASSERT_TRUE(CommandParser::parse("battery", c));   // klein geschrieben
+    TEST_ASSERT_TRUE(c.type == Command::Type::BATTERY);
+}
+
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_move);
@@ -226,5 +234,6 @@ int main(void) {
     RUN_TEST(test_level);
     RUN_TEST(test_levelstream);
     RUN_TEST(test_buzz);
+    RUN_TEST(test_battery);
     return UNITY_END();
 }

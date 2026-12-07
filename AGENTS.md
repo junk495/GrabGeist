@@ -67,5 +67,5 @@ Alle Maße werden als **eine zentrale, leicht anpassbare Konstante** (`constexpr
 
 ## App (getrenntes Repo)
 - Die Bedienoberfläche ist eine **PWA im Repo `GrabGeistApp`** (Web Bluetooth, Nordic UART Service) — nicht in diesem Repo.
-- **BLE-Textprotokoll** (UUIDs + Befehle `MOVE`/`PEEK`/`RAW`/`MAP`/`STATUS`/`SEQ_*`/`TRIG`/`LEVEL`/`LEVELSTREAM`/…) ist der **Vertrag** zwischen App und Firmware; bei Änderung **beide Repos** anpassen.
+- **BLE-Textprotokoll** (UUIDs + Befehle `MOVE`/`PEEK`/`RAW`/`MAP`/`STATUS`/`SEQ_*`/`TRIG`/`LEVEL`/`LEVELSTREAM`/`BUZZ`/`BATTERY`/…) ist der **Vertrag** zwischen App und Firmware; bei Änderung **beide Repos** anpassen.
 - WiFi/`ApiServer` und die alte Web-UI sind entfernt; Bedienung nur über die PWA.
