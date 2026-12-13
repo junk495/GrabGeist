@@ -179,6 +179,20 @@ static void sendBatteryReport() {
              batteryMv, batteryPercent, battery.cutoffActive() ? 1 : 0);
     ble.sendLine(buf);
 }
+
+// True, wenn die Zeile einen Bewegungs-/Start-Befehl enthaelt. Bei aktivem
+// Cutoff (Akku leer) werden diese abgewiesen, bis die Spannung wieder
+// > 6,8 V steigt (Re-Arm). Abfrage-/Konfigurations-Befehle bleiben erlaubt.
+static bool isMotionStartCommand(const char* line) {
+    if (std::strncmp(line, "MOVE", 4) == 0)        return true;
+    if (std::strncmp(line, "PEEK", 4) == 0)        return true;
+    if (std::strncmp(line, "RAW", 3) == 0)         return true;
+    if (std::strncmp(line, "AUTO", 4) == 0)        return true;
+    if (std::strncmp(line, "RANDOM", 6) == 0)      return true;
+    if (std::strncmp(line, "PROGRANDOM", 10) == 0) return true;
+    if (std::strcmp(line, "SEQ_RUN") == 0)         return true;
+    return false;
+}
 #endif
 
 // Wegpunkt-Folge (X/Y), abgearbeitet nach Ankunft der Rampe:
@@ -1006,7 +1020,11 @@ static void updateAcoustic(uint32_t now) {
             // Trigger-Aktion nur, wenn das geladene Programm den Akustik-Trigger
             // aktiviert hat (Checkbox "Akustik-Trigger" im Programm-Menue) und der
             // Ablauf nicht schon laeuft.
-            if (currentSequence.acousticTrigger && !seqActive) {
+            if (currentSequence.acousticTrigger && !seqActive
+#if FEATURE_BATTERY_MONITOR
+                && !battery.cutoffActive()   // leerer Akku -> Trigger nicht mehr starten
+#endif
+            ) {
 #if FEATURE_BUZZER
                 startBeep(now);
 #endif
@@ -1031,6 +1049,15 @@ void handleLine(const char* line) {
         sentResetLog = true;
         ble.sendLine(resetLog.format().c_str());
     }
+
+#if FEATURE_BATTERY_MONITOR
+    // Akku leer (Cutoff aktiv): Bewegungs-/Start-Befehle abweisen, damit der
+    // Cutoff ein echter Latch ist und nicht durch App-Befehle umgangen wird.
+    if (battery.cutoffActive() && isMotionStartCommand(line)) {
+        ble.sendLine("BATTERY LOW");
+        return;
+    }
+#endif
 
     // Sequence-Befehle: JSON kann laenger als der CommandParser-Puffer sein,
     // deshalb direkt hier auswerten.
@@ -1304,6 +1331,16 @@ void setup() {
 
 #if FEATURE_BATTERY_MONITOR
     analogSetPinAttenuation(PIN_BATTERY, ADC_11db);   // 0..3,1 V Vollausschlag (Teiler)
+
+    // Erste Messung VOR dem Autostart: ein leerer Akku darf den Ablauf nicht
+    // erst ~5 s lang laufen lassen, bevor der Cutoff im Loop erkannt wird.
+    {
+        const float adcMv = (float)analogReadMilliVolts(PIN_BATTERY);
+        const float vBat = BatteryMonitor::adcMillivoltsToBattery(adcMv);
+        battery.update(vBat);
+        batteryMv = (int)(vBat * 1000.0f + 0.5f);
+        batteryPercent = BatteryMonitor::voltageToPercent(vBat);
+    }
 #endif
 
     // Autostart: Ablauf sofort nach Boot starten — fuer "Dauerbetrieb" (Programm
@@ -1311,7 +1348,11 @@ void setup() {
     // Autostart startet SOFORT, der Trigger WAARTET auf den Knall. Beide teilen
     // sich den seqActive-Lockout (wer zuerst laeuft, blockiert den anderen).
     // BLE spielt keine Rolle — Autostart greift auch ohne Verbindung.
-    if (currentSequence.autostart && !currentSequence.steps.empty()) {
+    if (currentSequence.autostart && !currentSequence.steps.empty()
+#if FEATURE_BATTERY_MONITOR
+        && !battery.cutoffActive()   // leerer Akku -> Autostart nicht anlaufen lassen
+#endif
+    ) {
         startSequence();
     }
 
